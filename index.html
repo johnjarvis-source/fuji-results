@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuji Virtual Tasting · Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0d0a08}
+  *{box-sizing:border-box;margin:0;padding:0}
+  #fjStage{position:absolute;top:0;left:0;width:1920px;height:1080px;padding:80px 120px;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#241c16 0%,#0d0a08 70%);transform-origin:0 0;color:#d9d0c3;font-family:Georgia,'Times New Roman',serif}
+  .fj-top{display:flex;justify-content:space-between;align-items:flex-end;margin:0 0 48px}
+  .fj-eb{font-family:'Montserrat',Arial,sans-serif;font-size:20px;letter-spacing:6px;text-transform:uppercase;color:#c5a55f;font-weight:600;margin:0 0 16px}
+  .fj-h{font-style:italic;font-weight:400;font-size:76px;line-height:1;color:#fff}
+  .fj-count{text-align:right}
+  .fj-count b{display:block;font-weight:400;font-size:96px;line-height:1;color:#c5a55f}
+  .fj-count span{font-family:'Montserrat',Arial,sans-serif;font-size:18px;letter-spacing:4px;text-transform:uppercase;color:#8a7f72}
+  .fj-rows{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+  .fj-row{display:grid;grid-template-columns:70px 640px 1fr 150px;align-items:center;gap:30px;padding:20px 0;border-top:1px solid #2e261f}
+  .fj-row:last-child{border-bottom:1px solid #2e261f}
+  .fj-n{font-style:italic;font-size:48px;line-height:1;color:#c5a55f}
+  .fj-name{font-family:'Montserrat',Arial,sans-serif;font-size:30px;line-height:1.2;font-weight:600;color:#fff}
+  .fj-sub{font-size:20px;line-height:1.2;color:#8a7f72;margin-top:4px}
+  .fj-bar{height:18px;background:#241c16;position:relative;overflow:hidden}
+  .fj-fill{position:absolute;top:0;bottom:0;left:0;width:0;background:linear-gradient(90deg,#8a6d2c,#c5a55f);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+  .fj-avg{font-size:64px;line-height:1;text-align:right;color:#fff}
+  .fj-row.win .fj-name,.fj-row.win .fj-avg{color:#c5a55f}
+  .fj-foot{display:flex;justify-content:space-between;align-items:center;margin-top:40px}
+  .fj-foot img{height:54px;width:auto;display:block}
+  .fj-lead{font-family:'Montserrat',Arial,sans-serif;font-size:22px;letter-spacing:3px;text-transform:uppercase;color:#d9d0c3}
+  .fj-lead b{color:#c5a55f;font-weight:700}
+</style>
+</head>
+<body>
+<div id="fjStage">
+  <div class="fj-top">
+    <div><div class="fj-eb">Fuji &middot; Virtual Tasting</div><div class="fj-h">The room's&nbsp;scores</div></div>
+    <div class="fj-count"><b id="fjTotal">0</b><span>Scorecards in</span></div>
+  </div>
+  <div class="fj-rows" id="fjRows"></div>
+  <div class="fj-foot">
+    <img src="https://cdn.shopify.com/s/files/1/0682/0243/0552/files/Whisky-Wayfarers_Reverse_fa320b3a-3085-467f-a8e1-1219e2937672.png?v=1786520348" alt="Whisky Wayfarers">
+    <div class="fj-lead" id="fjLead"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbyZWw0AoB-MIvnIoWH8YHeCFc8XJRQ1Sma3-IzqVDYujGz8zjwPKG4Pf5DzkxKy75lfsQ/exec';
+  var POURS = [
+    ['Fuji Single Grain','46%'],
+    ['Fuji Single Blended','43%'],
+    ['Fuji Single Malt','46%'],
+    ['50th Anniversary Single Grain','52%'],
+    ['Single Blended Masterpiece 2022','50%']
+  ];
+  var stage = document.getElementById('fjStage'), rows = document.getElementById('fjRows');
+  POURS.forEach(function(p,i){
+    var r = document.createElement('div'); r.className = 'fj-row'; r.id = 'fjR'+i;
+    r.innerHTML = '<div class="fj-n">'+(i+1)+'</div><div><div class="fj-name">'+p[0]+'</div><div class="fj-sub">'+p[1]+'</div></div><div class="fj-bar"><div class="fj-fill" id="fjF'+i+'"></div></div><div class="fj-avg" id="fjA'+i+'">&ndash;</div>';
+    rows.appendChild(r);
+  });
+  function fit(){
+    var w = window.innerWidth, h = window.innerHeight, s = Math.min(w/1920, h/1080);
+    stage.style.transform = 'translate('+((w-1920*s)/2)+'px,'+((h-1080*s)/2)+'px) scale('+s+')';
+  }
+  window.addEventListener('resize', fit); fit();
+  function paint(d){
+    document.getElementById('fjTotal').textContent = d.total;
+    var best = -1, bestAvg = 0;
+    d.pours.forEach(function(p,i){ if (i < 5 && p.count && p.avg > bestAvg) { bestAvg = p.avg; best = i; } });
+    d.pours.forEach(function(p,i){
+      if (i > 4) return;
+      document.getElementById('fjF'+i).style.width = p.count ? (p.avg/5*100)+'%' : '0';
+      document.getElementById('fjA'+i).textContent = p.count ? p.avg.toFixed(1) : '–';
+      document.getElementById('fjR'+i).classList.toggle('win', i === best);
+    });
+    document.getElementById('fjLead').innerHTML = best >= 0 ? 'Leading: <b>'+POURS[best][0]+'</b>' : '';
+  }
+  function poll(){
+    fetch(ENDPOINT).then(function(r){ return r.json(); }).then(function(j){ if (j && j.ok) paint(j); }).catch(function(){});
+  }
+  poll(); setInterval(poll, 5000);
+})();
+</script>
+</body>
+</html>
